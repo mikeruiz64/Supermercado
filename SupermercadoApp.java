@@ -29,16 +29,40 @@ public class SupermercadoApp {
         }
     }
 
-    public static void main(String[] args) {
-        TablaHashInventario inventario = new TablaHashInventario(10);
-        ColaClientes filaCaja = new ColaClientes();
-        Scanner sc = new Scanner(System.in);
-
-        // Datos precargados para demostrar el funcionamiento inmediato en la sustentación
+    // Datos precargados para demostrar el funcionamiento inmediato en la sustentación
+    static void precargar(TablaHashInventario inventario) {
         inventario.insertar("101", "Arroz Diana 1kg", 4500, 50);
         inventario.insertar("102", "Leche Alquería 1L", 5200, 30);
         inventario.insertar("103", "Aceite Girasol 1L", 12800, 20);
         inventario.insertar("111", "Pan Tajado Bimbo", 6500, 15); // Colisión intencional con 102: ambos suman 147 y caen en el índice 7
+    }
+
+    // Atiende al siguiente cliente de la fila: lo desencola, busca su producto en la tabla hash y factura
+    static void atender(ColaClientes filaCaja, TablaHashInventario inventario) {
+        NodoCliente atendido = filaCaja.desencolar();
+        if (atendido == null) {
+            System.out.println("No hay clientes en la fila.");
+            return;
+        }
+        System.out.println("\nAtendiendo a: " + atendido.nombreCliente);
+        Producto prod = inventario.buscar(atendido.codigoProducto);
+        if (prod == null) {
+            System.out.println("Error: El producto " + atendido.codigoProducto + " no existe.");
+        } else if (prod.stock < atendido.cantidad) {
+            System.out.println("Stock insuficiente. Disponible: " + prod.stock);
+        } else {
+            prod.stock -= atendido.cantidad;
+            double total = prod.precio * atendido.cantidad;
+            System.out.println("FACTURA GENERADA -> Producto: " + prod.nombre + " x" + atendido.cantidad + " | Total a pagar: $" + total);
+            System.out.println("Nuevo stock restante: " + prod.stock);
+        }
+    }
+
+    public static void main(String[] args) {
+        TablaHashInventario inventario = new TablaHashInventario(10);
+        ColaClientes filaCaja = new ColaClientes();
+        Scanner sc = new Scanner(System.in);
+        precargar(inventario);
 
         int opcion;
         do {
@@ -107,23 +131,7 @@ public class SupermercadoApp {
                     break;
 
                 case 6:
-                    NodoCliente atendido = filaCaja.desencolar();
-                    if (atendido == null) {
-                        System.out.println("No hay clientes en la fila.");
-                    } else {
-                        System.out.println("\nAtendiendo a: " + atendido.nombreCliente);
-                        Producto prod = inventario.buscar(atendido.codigoProducto);
-                        if (prod == null) {
-                            System.out.println("Error: El producto " + atendido.codigoProducto + " no existe.");
-                        } else if (prod.stock < atendido.cantidad) {
-                            System.out.println("Stock insuficiente. Disponible: " + prod.stock);
-                        } else {
-                            prod.stock -= atendido.cantidad;
-                            double total = prod.precio * atendido.cantidad;
-                            System.out.println("FACTURA GENERADA -> Producto: " + prod.nombre + " x" + atendido.cantidad + " | Total a pagar: $" + total);
-                            System.out.println("Nuevo stock restante: " + prod.stock);
-                        }
-                    }
+                    atender(filaCaja, inventario);
                     break;
 
                 case 7:
